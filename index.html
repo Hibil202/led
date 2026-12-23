@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>콘서트 전광판</title>
+<meta name="description" content="광고 없는 휴대폰 전광판. 글씨를 쓰고 켜기만 누르세요.">
+<meta property="og:title" content="콘서트 전광판">
+<meta property="og:description" content="광고 없는 휴대폰 전광판. 글씨를 쓰고 켜기만 누르세요.">
+<meta property="og:image" content="https://hibil202.github.io/led/%EC%95%84%EC%9D%B4%EC%BD%98.png">
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="전광판">
+<link rel="apple-touch-icon" href="아이콘.png">
+<link rel="icon" href="아이콘.png">
+<link rel="manifest" href="앱정보.json">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--bgp:#111317;--card:#1c1f26;--key:#2a2e37;--ink:#f3f5f8;--sub:#a3abb8;--blue:#3182f6}
+body{background:var(--bgp);color:var(--ink);font:500 16px/1.45 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;touch-action:manipulation}
+:focus-visible{outline:3px solid #8fbcff;outline-offset:2px}
+main{max-width:520px;margin:auto;padding:0 16px calc(112px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:2;background:var(--bgp);padding:calc(16px + env(safe-area-inset-top)) 0 12px}
+#preview{position:relative;overflow:hidden;width:100%;aspect-ratio:19/9;border-radius:18px;border:1px solid #343945}
+section{margin-top:26px}
+h2{font-size:18px;font-weight:700;margin-bottom:12px}
+#text{width:100%;height:58px;padding:0 18px;border:2px solid transparent;border-radius:16px;background:var(--card);font-size:20px;font-weight:700}
+#text:focus{outline:0;border-color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row.quick{margin-top:10px}
+.quick button{height:40px;padding:0 15px;border-radius:12px;background:var(--card);color:var(--sub);font-size:15px}
+.colors{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.colors>*{position:relative;width:100%;max-width:52px;aspect-ratio:1;border-radius:50%;justify-self:center;box-shadow:inset 0 0 0 1px #ffffff38}
+.colors [aria-pressed=true],.colors .on{outline:3px solid var(--ink);outline-offset:3px}
+.rainbow,.pick{background:conic-gradient(#ff3b3b,#ffd400,#22e06b,#1fc8ff,#7a5cff,#ff3b3b)}
+.pick{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pick::after{content:"";width:62%;height:62%;border-radius:50%;background:var(--now,var(--card))}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{height:52px;border-radius:14px;background:var(--card);font-weight:600}
+.seg [aria-pressed=true]{background:var(--blue);color:#fff}
+.seg+.seg{margin-top:8px}
+.slide{display:grid;grid-template-columns:52px 1fr;align-items:center;height:48px;font-weight:600}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue)}
+.tip{margin-top:28px;color:var(--sub);font-size:15px}
+.bar{position:fixed;z-index:3;left:0;right:0;bottom:0;background:var(--bgp);border-top:1px solid #262a33;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar div{max-width:488px;margin:auto;display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.bar button{height:58px;border-radius:16px;font-size:18px;font-weight:700;background:var(--key)}
+.bar #go{background:var(--blue);color:#fff}
+#toast{position:fixed;z-index:9;left:50%;bottom:110px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;padding:14px 20px;border-radius:14px;background:#f3f5f8;color:#111317;font-weight:700;line-height:1.3;text-align:center;width:max-content;max-width:88vw}
+[hidden]{display:none!important}
+
+/* 전광판 */
+#full{position:fixed;inset:0;z-index:20;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:50%;top:50%;overflow:hidden}
+#exit{position:absolute;z-index:5;right:24px;top:20px;height:52px;padding:0 24px;border-radius:26px;background:#000c;border:2px solid #fff;color:#fff;font-size:18px;font-weight:700}
+.led{background:var(--bg);color:var(--fg)}
+.track{position:absolute;left:0;top:50%;display:flex;white-space:pre;font-weight:900;line-height:1;will-change:transform}
+.shine{position:absolute;inset:0}
+.neon .track{text-shadow:0 0 .1em currentColor;text-shadow:0 0 .03em currentColor,0 0 .12em color-mix(in srgb,currentColor 55%,transparent)}
+.track i{font-style:normal;color:var(--c)}
+.blink .shine{animation:blink .8s infinite}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+.flip{animation:flip 1s infinite}
+.flip .track i{animation:flipc 1s infinite}
+@keyframes flip{0%,50%{background:var(--bg);color:var(--fg)}50.01%,100%{background:var(--fg);color:var(--bg)}}
+@keyframes flipc{0%,50%{color:var(--c)}50.01%,100%{color:var(--bg)}}
+.star{position:absolute;background:var(--star);clip-path:polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);opacity:0;animation:tw 1.6s infinite ease-in-out}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1)}}
+.dots{position:absolute;inset:0;background-image:radial-gradient(circle,transparent 42%,#000000e0 60%)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div id="preview" aria-label="미리보기"></div></div>
+  <section style="margin-top:8px">
+    <h2><label for="text">글씨</label></h2>
+    <input id="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="여기에 쓰세요">
+    <div class="row quick" id="quick"></div>
+  </section>
+  <section><h2>글씨 색</h2><div class="colors" id="fg"></div></section>
+  <section><h2>배경 색</h2><div class="colors" id="bg"></div></section>
+  <section><h2>반짝이는 효과</h2>
+    <div class="seg" id="fx"></div>
+    <div class="seg" id="deco"></div>
+  </section>
+  <section><h2>움직임</h2>
+    <div class="seg" id="move"></div>
+    <label class="slide" id="speedRow" style="margin-top:10px"><span>속도</span><input type="range" id="speed" min="1" max="10"></label>
+    <label class="slide"><span>크기</span><input type="range" id="size" min="4" max="10"></label>
+  </section>
+  <p class="tip">켠 뒤 화면을 누르면 끄기 버튼이 나와요. 공연장에서는 휴대폰 밝기를 최대로 올리세요. 아이폰은 공유 버튼에서 ‘홈 화면에 추가’를 하면 주소창 없이 꽉 차게 나와요.</p>
+</main>
+<div class="bar"><div><button id="share">친구에게</button><button id="go">전광판 켜기</button></div></div>
+<div id="full" hidden><div id="stage"></div><button id="exit" hidden>끄기</button></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const FG=['#ffffff','#ff2d2d','#ff8a00','#ffe600','#2bff5e','#19d3ff','#3d6bff','#b04dff','#ff5cc8','#000000','rainbow'];
+const BG=['#000000','#ffffff','#0a1a5c','#c40018','#ffe600','#00702f','#1266ff','#5a1aa8','#ff5cc8','#ff8a00','#3a3d45'];
+const NAME={'#ffffff':'흰색','#ff2d2d':'빨강','#ff8a00':'주황','#ffe600':'노랑','#2bff5e':'초록','#19d3ff':'하늘','#3d6bff':'파랑','#b04dff':'보라','#ff5cc8':'분홍','#000000':'검정',rainbow:'무지개','#0a1a5c':'남색','#c40018':'진한 빨강','#00702f':'진한 초록','#1266ff':'파랑','#5a1aa8':'진한 보라','#3a3d45':'회색'};
+const FX={star:'별빛',blink:'깜빡',flip:'색 뒤집기',none:'없음'}, MOVE={left:'흐르기',stop:'가만히'};
+const S={t:'오늘 최고야! 💙',fg:'#ffe600',bg:'#000000',fx:'star',neon:1,dots:1,move:'left',speed:4,size:9};
+const FONT='-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+const hex=/^#[0-9a-f]{6}$/i;
+
+/* 저장·링크 */
+function take(o){
+  if(typeof o.t==='string')S.t=o.t.slice(0,60);
+  if(o.fg==='rainbow'||hex.test(o.fg))S.fg=o.fg;
+  if(hex.test(o.bg))S.bg=o.bg;
+  if(Object.hasOwn(FX,o.fx))S.fx=o.fx;
+  if(Object.hasOwn(MOVE,o.move))S.move=o.move;
+  for(const k of['neon','dots'])if(o[k]!=null)S[k]=+o[k]?1:0;
+  for(const[k,a]of[['speed',1],['size',4]]){const n=+o[k];if(n)S[k]=Math.min(10,Math.max(a,Math.round(n)))}
+}
+function fromHash(){if(location.hash.length<2)return false;take(Object.fromEntries(new URLSearchParams(location.hash.slice(1))));history.replaceState(null,'',location.pathname);return true}
+function link(){return location.origin+location.pathname+'#'+new URLSearchParams(S)}
+function save(){try{localStorage.setItem('전광판',JSON.stringify(S))}catch{}}
+try{take(JSON.parse(localStorage.getItem('전광판'))||{})}catch{}
+fromHash();
+
+/* 그리기: 실제 글자 모양(잉크)을 재서 높이를 채우고 정확히 가운데에 둔다 */
+const ctx=document.createElement('canvas').getContext('2d');
+const chars=s=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(s)].map(x=>x.segment):[...s];
+const light=c=>{const n=parseInt(c.slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150};
+function el(cls,parent){const e=document.createElement('div');e.className=cls;parent.append(e);return e}
+function draw(box,W,H){
+  box.textContent='';
+  box.classList.add('led');
+  for(const[c,on]of[['neon',S.neon],['blink',S.fx==='blink'],['flip',S.fx==='flip']])box.classList.toggle(c,!!on);
+  const rainbow=S.fg==='rainbow';
+  box.style.setProperty('--fg',rainbow?(light(S.bg)?'#000000':'#ffffff'):S.fg);
+  box.style.setProperty('--bg',S.bg);
+  box.style.setProperty('--star',light(S.bg)?(rainbow?'#ff8a00':S.fg):'#ffffff');
+  const text=S.t.trim()||'♥', track=el('track',el('shine',box));
+  ctx.font='900 100px '+FONT;
+  const m=ctx.measureText(text), up=m.actualBoundingBoxAscent, dn=m.actualBoundingBoxDescent;
+  let fs=H*S.size/10*.94*100/Math.max(up+dn,70);
+  const make=()=>{const s=document.createElement('span');
+    if(rainbow)chars(text).forEach((c,i)=>{const x=document.createElement('i');x.textContent=c;x.style.setProperty('--c',`hsl(${i*47%360} 100% ${light(S.bg)?42:60}%)`);s.append(x)});
+    else s.textContent=text;
+    track.append(s);return s};
+  const first=make();
+  track.style.fontFamily=FONT;track.style.fontSize=fs+'px';
+  let w=first.offsetWidth;
+  if(S.move==='stop'&&w>W*.94){fs*=W*.94/w;track.style.fontSize=fs+'px';w=first.offsetWidth}
+  const base=(100-m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2+m.fontBoundingBoxAscent;
+  const y=-(base+(dn-up)/2)*fs/100;
+  if(S.move==='stop')track.style.transform=`translate(${(W-w)/2}px,${y}px)`;
+  else{
+    const gap=H*.7, unit=w+gap;track.style.gap=gap+'px';
+    for(let n=Math.ceil(W/unit);n>0;n--)make();
+    track.animate([{transform:`translate(0,${y}px)`},{transform:`translate(${-unit}px,${y}px)`}],{duration:unit/(W*(.05+S.speed*.075))*1000,iterations:Infinity});
+  }
+  if(S.fx==='star')for(let i=0;i<26;i++){const s=el('star',box),d=H*(.07+Math.random()*.17);
+    s.style.cssText=`width:${d}px;height:${d}px;left:${Math.random()*W-d/2}px;top:${Math.random()*H-d/2}px;animation-delay:${-Math.random()*1.6}s;animation-duration:${1.1+Math.random()*1.2}s`}
+  if(S.dots){const p=H/46;el('dots',box).style.backgroundSize=`${p}px ${p}px`}
+}
+function preview(){const p=$('preview');draw(p,p.clientWidth,p.clientHeight)}
+function fullDraw(){
+  const f=$('full'),w=f.clientWidth,h=f.clientHeight,turn=h>w,s=$('stage'),W=turn?h:w,H=turn?w:h;
+  s.style.width=W+'px';s.style.height=H+'px';
+  s.style.transform='translate(-50%,-50%)'+(turn?' rotate(90deg)':'');
+  $('exit').style.cssText=turn?'top:auto;bottom:44px;right:4px;transform:rotate(90deg)':'';
+  draw(s,W,H);
+}
+
+/* 켜기·끄기 */
+let lock,hideT;
+const on=()=>!$('full').hidden;
+async function wake(){try{lock=await navigator.wakeLock.request('screen');if(!on()){lock.release();lock=null}}catch{}}
+function start(){
+  $('text').blur();$('full').hidden=false;$('exit').hidden=true;
+  document.body.style.overflow='hidden';
+  history.pushState({on:1},'');
+  const r=document.documentElement,q=r.requestFullscreen||r.webkitRequestFullscreen;
+  try{q&&q.call(r,{navigationUI:'hide'})?.catch?.(()=>{})}catch{}
+  wake();fullDraw();
+}
+function stop(){
+  if(!on())return;
+  $('full').hidden=true;$('stage').textContent='';document.body.style.overflow='';
+  clearTimeout(hideT);lock?.release();lock=null;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  preview();
+}
+$('go').onclick=start;
+$('exit').onclick=e=>{e.stopPropagation();history.back()};
+addEventListener('popstate',()=>{if(on())stop();else if(fromHash())sync()});
+addEventListener('hashchange',()=>{if(!on()&&fromHash())sync()});
+$('full').onclick=()=>{$('exit').hidden=false;clearTimeout(hideT);hideT=setTimeout(()=>$('exit').hidden=true,3000)};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&on())history.back()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&on())history.back()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on())wake()});
+let rt,pw=0;
+addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(on())fullDraw();else if(innerWidth!==pw)preview();pw=innerWidth},120)});
+
+/* 친구에게 */
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+$('share').onclick=async()=>{
+  const url=link();
+  if(navigator.share)try{return await navigator.share({title:'콘서트 전광판',url})}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요. 친구에게 붙여넣으세요.')}catch{prompt('이 링크를 복사하세요',url)}
+};
+
+/* 설정 화면 */
+function change(o){Object.assign(S,o);sync()}
+function btn(parent,label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b}
+for(const q of['사랑해 ♥','앵콜! 앵콜!','여기 봐줘 👀','생일 축하해 🎂'])btn($('quick'),q,()=>change({t:q}));
+const set=(k,c)=>{const o={[k]:c},other=k==='fg'?'bg':'fg';if(c===S[other])o[other]=light(c)?'#000000':'#ffffff';change(o)};
+for(const[k,list]of[['fg',FG],['bg',BG]]){
+  for(const c of list){const b=btn($(k),'',()=>set(k,c));b.dataset.v=c;b.setAttribute('aria-label',NAME[c]);if(c==='rainbow')b.className='rainbow';else b.style.background=c}
+  const l=document.createElement('label'),i=document.createElement('input');l.className='pick';i.type='color';i.setAttribute('aria-label','다른 색 고르기');i.oninput=()=>set(k,i.value);l.append(i);$(k).append(l);
+}
+for(const[id,k,m]of[['fx','fx',FX],['move','move',MOVE]])for(const v in m)btn($(id),m[v],()=>change({[k]:v})).dataset.v=v;
+for(const[k,n]of[['neon','네온 빛'],['dots','전구 점']])btn($('deco'),n,()=>change({[k]:S[k]?0:1})).dataset.k=k;
+$('text').oninput=e=>change({t:e.target.value});
+$('text').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
+for(const k of['speed','size'])$(k).oninput=e=>change({[k]:+e.target.value});
+function sync(){
+  if($('text').value!==S.t)$('text').value=S.t;
+  for(const[id,v]of[['fg',S.fg],['bg',S.bg],['fx',S.fx],['move',S.move]]){let hit=false;
+    for(const b of $(id).querySelectorAll('button')){const h=b.dataset.v===v;hit||=h;b.setAttribute('aria-pressed',h)}
+    const p=$(id).querySelector('.pick');if(p){p.classList.toggle('on',!hit);p.style.setProperty('--now',hit?'var(--card)':v);if(hex.test(v))p.firstChild.value=v}}
+  for(const b of $('deco').children)b.setAttribute('aria-pressed',!!S[b.dataset.k]);
+  $('speed').value=S.speed;$('size').value=S.size;$('speedRow').hidden=S.move==='stop';
+  save();preview();
+}
+pw=innerWidth;sync();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('오프라인.js').catch(()=>{});
+</script>
+</body>
+</html>
